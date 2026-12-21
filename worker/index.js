@@ -42,7 +42,7 @@ export default {
         "Content-Type": "application/json"
       },
       body: JSON.stringify({
-        model: env.OPENAI_MODEL || "gpt-6.3-astra",
+        model: env.OPENAI_MODEL || "gpt-4.1-mini",
         instructions,
         input: "حلل تقرير الشبكة التالي وقدّم التشخيص والخطوات الآمنة:\n\n" + body.report,
         max_output_tokens: 900,
