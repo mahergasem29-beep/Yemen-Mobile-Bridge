@@ -1,11 +1,22 @@
-# Yemen Mobile Bridge — Android MVP
+# Yemen Mobile Bridge
 
-Arabic RTL starter app for local network diagnostics on Android. It reports device/OS, active transport, carrier name/code and Android-reported data/voice network types; it can open APN/network settings and share a diagnostic report.
+تطبيق Android عربي لتجميع معلومات الشبكة محلياً، وفتح إعدادات الشبكة/APN الرسمية، ومشاركة تقرير تشخيص. يوجد في `worker/` خادم وسيط اختياري لإرسال التقرير إلى OpenAI Responses API.
 
-## Build
-Open this folder in Android Studio (AGP 8.7.3, compile SDK 35) or push to a GitHub repository and run the included GitHub Actions workflow. The workflow creates a debug APK artifact.
+## بناء APK
+يُبنى التطبيق عبر GitHub Actions باستخدام الملف `.github/workflows/build-apk.yml`. ناتج البناء الحالي نسخة Debug تجريبية، وليس إصداراً نهائياً للنشر في Google Play.
 
-## Important limits
-- Android does not expose definitive IMS/VoLTE registration details to ordinary third-party apps on all devices.
-- APN write access and radio/modem configuration are restricted. This MVP does not silently modify carrier settings, force IMS registration, or flash modem firmware.
-- The bridge/backend and authenticated ChatGPT relay are not implemented in this starter. Do not embed a private API key in the APK.
+## تفعيل التحليل الذكي
+وجود ملفات Worker في المستودع لا يعني أن الخادم منشور أو متصل. يلزم نشر `worker/index.js` في حساب Cloudflare الخاص بمالك المشروع، ثم إضافة الأسرار التالية من إعدادات Worker > Variables and Secrets:
+- `OPENAI_API_KEY`: مفتاح OpenAI API (خدمة API منفصلة عن اشتراك ChatGPT وقد تكون مدفوعة).
+- `APP_ACCESS_TOKEN`: رمز عشوائي طويل خاص بالوصول إلى الخادم.
+- `OPENAI_MODEL` (اختياري): الافتراضي `gpt-4.1-mini`.
+
+بعد النشر، افحص `https://YOUR-WORKER.workers.dev/health` ويجب أن يعيد `status: ok`. في التطبيق احفظ رابط `https://YOUR-WORKER.workers.dev/analyze` ورمز `APP_ACCESS_TOKEN` المطابق، ثم أرسل التقرير يدوياً عند الرغبة.
+
+لا تضع مفاتيح API أو الرموز السرية في GitHub أو داخل الشيفرة. الرمز الذي يدخله المستخدم في التطبيق يمكن استخراجه من APK؛ استخدم حدود طلبات (Rate Limiting) في Cloudflare ودوّر الرمز عند الحاجة.
+
+## حدود Android وVoLTE
+- Android لا يكشف تسجيل IMS/VoLTE بشكل موثوق لكل التطبيقات والأجهزة؛ ظهور LTE لا يثبت نجاح VoLTE.
+- التطبيقات العادية لا تستطيع تعديل إعدادات المودم أو إجبار IMS على التسجيل أو الكتابة الصامتة إلى APN محمي.
+- وظائف التقرير والإعدادات المحلية تعمل دون إنترنت؛ تحليل الذكاء الاصطناعي يحتاج الإنترنت وخادم Worker منشوراً ومفاتيح صالحة.
+- التحليل إرشادي، ولا يضمن إصلاح عطل من جهة المشغّل أو توافق البرنامج الثابت.
