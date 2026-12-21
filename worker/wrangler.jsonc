@@ -1,0 +1,17 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "yemen-mobile-bridge",
+  "main": "index.js",
+  "compatibility_date": "2026-12-21",
+  "workers_dev": true,
+  "vars": {
+    "OPENAI_MODEL": "gpt-4.1-mini"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "yemen-mobile-bridge-control",
+      "database_id": "e358ba19-ea76-467a-87ea-7d2d731f4b08"
+    }
+  ]
+}
