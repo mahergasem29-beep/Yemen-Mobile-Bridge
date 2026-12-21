@@ -81,6 +81,7 @@ public class MainActivity extends Activity {
         tokenInput = edit("رمز الوصول الذي أعددته للخادم", prefs.getString("token", ""), true);
         content.addView(endpointInput); content.addView(tokenInput);
         content.addView(button("حفظ إعدادات الربط", this::saveConnection));
+        content.addView(button("اختبار اتصال الخادم", this::testConnection));
         content.addView(button("إرسال التقرير للتحليل الذكي", this::analyzeReport));
         aiResult = text("نتيجة التحليل ستظهر هنا. لا يرسل التطبيق شيئاً دون ضغطك على زر التحليل.", 15, Color.rgb(130,220,190));
         content.addView(aiResult);
@@ -94,6 +95,40 @@ public class MainActivity extends Activity {
             .putString("token", tokenInput.getText().toString().trim()).apply();
         aiResult.setText("تم حفظ إعدادات الربط على هذا الهاتف.");
     }
+    private void testConnection() {
+        saveConnection();
+        String endpoint = prefs.getString("endpoint", "");
+        if (!endpoint.startsWith("https://") || !endpoint.endsWith("/analyze")) {
+            aiResult.setText("أدخل رابطاً صحيحاً ينتهي بـ /analyze أولاً.");
+            return;
+        }
+        String healthUrl = endpoint.substring(0, endpoint.length() - "/analyze".length()) + "/health";
+        aiResult.setText("جارٍ اختبار اتصال الخادم…");
+        networkExecutor.execute(() -> {
+            HttpURLConnection c = null;
+            try {
+                c = (HttpURLConnection)new URL(healthUrl).openConnection();
+                c.setRequestMethod("GET");
+                c.setConnectTimeout(10000);
+                c.setReadTimeout(10000);
+                int status = c.getResponseCode();
+                InputStream stream = status >= 200 && status < 300 ? c.getInputStream() : c.getErrorStream();
+                StringBuilder response = new StringBuilder();
+                try (BufferedReader br = new BufferedReader(new InputStreamReader(stream, StandardCharsets.UTF_8))) {
+                    String line; while ((line = br.readLine()) != null) response.append(line);
+                }
+                JSONObject json = new JSONObject(response.toString());
+                String message = status == 200 && "ok".equals(json.optString("status"))
+                    ? "اتصال الخادم ناجح. أصبح الخادم متاحاً؛ جرّب إرسال التقرير بعد حفظ رمز الوصول."
+                    : "الخادم ردّ برمز " + status + ": " + response;
+                final String shown = message;
+                runOnUiThread(() -> aiResult.setText(shown));
+            } catch (Exception ex) {
+                runOnUiThread(() -> aiResult.setText("تعذر الوصول إلى الخادم: " + ex.getMessage()));
+            } finally { if (c != null) c.disconnect(); }
+        });
+    }
+
     private void analyzeReport() {
         saveConnection();
         final String endpoint = prefs.getString("endpoint", "");
