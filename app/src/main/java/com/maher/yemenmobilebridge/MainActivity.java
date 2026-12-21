@@ -100,7 +100,7 @@ public class MainActivity extends Activity {
         content.addView(endpointInput); content.addView(tokenInput);
         content.addView(button("حفظ إعدادات الربط", this::saveConnection));
         content.addView(button("اختبار الاتصال وتسجيل الجهاز", this::registerDevice));
-        content.addView(button("إرسال التقرير للتحليل الذكي", this::analyzeReport));
+        content.addView(button("إرسال التقرير للمساعد", this::analyzeReport));
         aiResult = text("القناة تستقبل الأوامر أثناء بقاء التطبيق مفتوحاً. كل إجراء يحتاج موافقتك على الهاتف.", 15, Color.rgb(130,220,190));
         content.addView(aiResult);
         content.addView(button("فتح إعدادات نقاط الوصول APN", () -> openSettings("android.settings.APN_SETTINGS")));
@@ -165,9 +165,9 @@ public class MainActivity extends Activity {
         final String payload=lastReport;
         io.execute(() -> {
             try {
-                JSONObject body=new JSONObject(); body.put("report",payload);
-                JSONObject response=requestJson("/analyze","POST",body);
-                String result=response.optString("analysis","لم يرجع الخادم نص التحليل.");
+                JSONObject body=new JSONObject(); body.put("device_id",deviceId()); body.put("report",payload);
+                JSONObject response=requestJson("/device/report","POST",body);
+                String result=response.optBoolean("ok") ? "تم تسليم التقرير إلى القناة الآمنة. يستطيع المساعد قراءته وتحليله من جهة المحادثة." : "لم يؤكد الخادم حفظ التقرير.";
                 runOnUiThread(() -> aiResult.setText(result));
             } catch(Exception e) { runOnUiThread(() -> aiResult.setText("تعذر التحليل: "+e.getMessage())); }
         });
