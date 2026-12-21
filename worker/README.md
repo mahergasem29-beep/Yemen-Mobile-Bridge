@@ -1,21 +1,13 @@
-# إعداد خادم التحليل الذكي
+# Cloudflare Worker
 
-هذا المجلد يحتوي Cloudflare Worker وسيطاً. مفتاح OpenAI يبقى في أسرار الخادم ولا يوضع داخل APK أو GitHub.
+## إعداد
+- D1 binding: `DB`، معرف قاعدة البيانات موجود في `wrangler.jsonc`.
+- Secret مطلوب: `APP_ACCESS_TOKEN`.
+- Secret اختياري: `OPENAI_API_KEY` للتحليل الذكي داخل التطبيق.
+- المتغير: `OPENAI_MODEL` (افتراضي gpt-4.1-mini).
 
 ## النشر
-1. أنشئ Worker جديداً في حساب Cloudflare باسم Yemen-Mobile-Bridge.
-2. انسخ محتوى `index.js` إلى محرر Worker وانشره.
-3. من إعدادات Worker > Variables and Secrets أضف:
-   - `OPENAI_API_KEY` كـ Secret (مفتاح API الخاص بك).
-   - `APP_ACCESS_TOKEN` كـ Secret (رمز عشوائي طويل خاص بالتطبيق).
-   - `OPENAI_MODEL` كمتغير نصي اختياري، الافتراضي `gpt-6.3-astra`.
-4. بعد النشر افتح `https://YOUR-WORKER.workers.dev/health` ويجب أن ترى status=ok.
-5. في التطبيق أدخل `https://YOUR-WORKER.workers.dev/analyze` ورمز APP_ACCESS_TOKEN نفسه ثم احفظ.
-6. اضغط «إرسال التقرير للتحليل الذكي» فقط عندما تريد مشاركة التقرير.
+أضف أسرار Cloudflare المذكورة في README الرئيسي إلى GitHub Actions، ثم شغّل workflow **Deploy AI Relay Worker**. يمكن أيضاً تشغيله تلقائياً عند تحديث ملفات worker.
 
-## الخصوصية والأمان
-- لا ترفع مفاتيح API أو رموز الوصول إلى GitHub.
-- لا ترسل IMEI أو رقم الهاتف أو بيانات شخصية؛ التطبيق الحالي لا يضيفها إلى التقرير.
-- رمز التطبيق داخل الجهاز يمكن استخراجه من APK؛ لذلك أضف Cloudflare Rate Limiting على المسار /analyze، وغيّره إذا شاركته مع أحد. لا تجعل Worker عاماً دون حماية.
-- التحليل لا يستطيع فحص سجلات IMS الداخلية أو تغيير إعدادات المودم. وهو اقتراح تشخيصي وليس إصلاحاً تلقائياً.
-- طلبات التحليل تحتاج اتصال إنترنت، أما تقرير الجهاز وإعدادات التطبيق المحلية فتعمل دون اتصال.
+## الأمان
+كل المسارات عدا `GET /health` تتطلب Bearer token. أوامر الهاتف محددة بقائمة سماح، ولا يقبل الخادم أوامر نظام حرة. لا تضع مفاتيح أو رموزاً في ملفات Git.
